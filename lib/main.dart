@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:ghar_360_app/screens/SplashScreen.dart';
+import 'package:ghar_360_app/providers/user_provider.dart';
+import 'package:ghar_360_app/screens/splash_screen.dart';
+import 'package:provider/provider.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(MultiProvider(
+    providers: [
+      ChangeNotifierProvider(create: (_) => UserProvider()),
+    ],
+    child: const MyApp(),
+  ),);
 }
 
 class MyApp extends StatelessWidget {
@@ -16,7 +23,7 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
       // home: const MyHomePage(),
-      home: Splashscreen()
+      home: const SplashScreen()
     );
   }
 }
