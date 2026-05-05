@@ -1,11 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:ghar_360_app/screens/auth/register_screen.dart';
+import 'package:provider/provider.dart';
 
+import '../../providers/user_provider.dart';
+import '../../services/auth_service.dart';
 import '../../utils/app_colors.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  bool _isLoading = false;
+
+  Future<void> _handleLogin() async {
+    setState(() => _isLoading = true);
+
+    final authService = AuthService();
+    // Assuming your login API accepts email and password
+    // and returns the same JSON structure as your Register response
+    final response = await authService.loginUser(
+      _emailController.text,
+      _passwordController.text,
+    );
+
+    setState(() => _isLoading = false);
+
+    if (response != null && response['success'] == true) {
+      // 1. Save to Provider for Global Access
+      Provider.of<UserProvider>(context, listen: false).setUser(response['data']);
+
+      // 2. Navigate to Dashboard
+      Navigator.pushReplacementNamed(context, '/dashboard');
+    } else {
+      // Show error snackbar
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Invalid Credentials"), backgroundColor: Colors.redAccent),
+      );
+    }
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -67,6 +105,7 @@ class LoginScreen extends StatelessWidget {
                 const SizedBox(height: 50),
 
                 _buildTextField(
+                  controller: _emailController,
                   hint: "Email Address",
                   icon: Icons.email_outlined,
                 ),
@@ -74,6 +113,7 @@ class LoginScreen extends StatelessWidget {
                 const SizedBox(height: 20),
 
                 _buildTextField(
+                  controller: _passwordController,
                   hint: "Password",
                   icon: Icons.lock_outline,
                   isPassword: true,
@@ -110,7 +150,7 @@ class LoginScreen extends StatelessWidget {
                     ],
                   ),
                   child: ElevatedButton(
-                    onPressed: () {},
+                    onPressed: _handleLogin,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.transparent,
                       shadowColor: Colors.transparent,
@@ -132,28 +172,28 @@ class LoginScreen extends StatelessWidget {
 
                 const SizedBox(height: 32),
 
-                InkWell(
-                  onTap: () => {
-                    Navigator.push(context, MaterialPageRoute(builder: (context) => const RegisterScreen()))
-                  },
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
-                      Text(
-                        "Don't have an account? ",
-                        style: TextStyle(color: AppColors.textSecondary),
-                      ),
-                      Text(
-                        "Create Now",
-                        style: TextStyle(
-                          color: AppColors.secondary,
-                          fontWeight: FontWeight.bold,
-                          decoration: TextDecoration.underline,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                // InkWell(
+                //   onTap: () => {
+                //     Navigator.push(context, MaterialPageRoute(builder: (context) => const RegisterScreen()))
+                //   },
+                //   child: Row(
+                //     mainAxisAlignment: MainAxisAlignment.center,
+                //     children: const [
+                //       Text(
+                //         "Don't have an account? ",
+                //         style: TextStyle(color: AppColors.textSecondary),
+                //       ),
+                //       Text(
+                //         "Create Now",
+                //         style: TextStyle(
+                //           color: AppColors.secondary,
+                //           fontWeight: FontWeight.bold,
+                //           decoration: TextDecoration.underline,
+                //         ),
+                //       ),
+                //     ],
+                //   ),
+                // ),
                 const SizedBox(height: 40),
               ],
             ),
@@ -164,11 +204,13 @@ class LoginScreen extends StatelessWidget {
   }
 
   Widget _buildTextField({
+    required TextEditingController controller,
     required String hint,
     required IconData icon,
     bool isPassword = false,
   }) {
     return TextField(
+      controller: controller,
       obscureText: isPassword,
       style: const TextStyle(color: AppColors.textPrimary),
       decoration: InputDecoration(

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:ghar_360_app/profile_screens/UserProfileScreen.dart';
+import 'package:ghar_360_app/properties_screens/PropertiesScreen.dart';
 import 'package:ghar_360_app/providers/user_provider.dart';
+import 'package:ghar_360_app/screens/home_screens/home_screen.dart';
 import 'package:ghar_360_app/screens/splash_screen.dart';
+import 'package:ghar_360_app/utils/app_colors.dart';
 import 'package:provider/provider.dart';
 
 void main() {
@@ -21,9 +25,10 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        fontFamily: 'Montserrat'
       ),
-      // home: const MyHomePage(),
-      home: const SplashScreen()
+      home: const MyHomePage(),
+      // home: const SplashScreen()
     );
   }
 }
@@ -36,14 +41,73 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
+  int _selectedIndex = 0;
+
+  // List of screens for the tabs
+  final List<Widget> _pages = [
+    const Center(child: HomeScreen()),
+    const Center(child: PropertiesScreen()),
+    const Center(child: UserProfileScreen()),
+  ];
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Text("GHAR 360")
+      backgroundColor: AppColors.background,
+      // appBar: AppBar(
+      //   backgroundColor: Colors.transparent,
+        // elevation: 0,
+        // centerTitle: true,
+        // title: const Text(
+        //   "GHAR 360",
+        //   style: TextStyle(
+        //     color: AppColors.secondary,
+        //     fontWeight: FontWeight.bold,
+        //     letterSpacing: 3,
+        //   ),
+        // ),
+      // ),
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 300),
+        child: _pages[_selectedIndex],
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: AppColors.secondary.withOpacity(0.2), width: 0.5),
+          ),
+        ),
+        child: BottomNavigationBar(
+          backgroundColor: AppColors.primary,
+          currentIndex: _selectedIndex,
+          onTap: _onItemTapped,
+          selectedItemColor: AppColors.secondary,
+          unselectedItemColor: AppColors.textSecondary.withOpacity(0.5),
+          showUnselectedLabels: true,
+          type: BottomNavigationBarType.fixed,
+          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+          unselectedLabelStyle: const TextStyle(fontSize: 12),
+          items: const [
+            BottomNavigationBarItem(
+              icon: Icon(Icons.home_outlined),
+              activeIcon: Icon(Icons.home),
+              label: 'HOME',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.domain_outlined),
+              activeIcon: Icon(Icons.domain),
+              label: 'PROPERTIES',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.person_outline),
+              activeIcon: Icon(Icons.person),
+              label: 'PROFILE',
+            ),
           ],
         ),
       ),

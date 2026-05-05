@@ -6,8 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_model.dart';
 
 class AuthService {
-  static const String _baseUrl = "https://your-api-endpoint.com/api";
-
   Future<bool> registerUser(UserModel user) async {
     try {
       final response = await http.post(
@@ -39,5 +37,28 @@ class AuthService {
     await prefs.setString('username', userData['username']);
     await prefs.setString('email', userData['email']);
     await prefs.setBool('isLoggedIn', true);
+  }
+  Future<Map<String, dynamic>?> loginUser(String email, String password) async {
+    try {
+      final response = await http.post(
+        loginUrl,
+        body: jsonEncode({"email": email, "password": password}),
+        headers: {"Content-Type": "application/json"},
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && data['success'] == true) {
+        // PERMANENT STORAGE: Save session so user stays logged in after restart
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('isLoggedIn', true);
+        await prefs.setString('userData', jsonEncode(data['data']));
+
+        return data;
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
   }
 }

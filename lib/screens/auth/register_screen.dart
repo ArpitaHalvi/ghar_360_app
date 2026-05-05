@@ -15,6 +15,7 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
+  bool isFetchingLocation = false;
 
   // Controllers for the Location fields to update them automatically
   final TextEditingController _latController = TextEditingController();
@@ -33,28 +34,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _countryController = TextEditingController();
   final TextEditingController _resourceCodeController = TextEditingController();
 
-
-
   Future<void> _getCurrentLocation() async {
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
+    bool serviceEnabled;
+    LocationPermission permission;
+
+    // 1. Check if location services are enabled
+    serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      _showFeedback("Location services are disabled.", false);
+      return;
     }
 
-    Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high, locationSettings: AndroidSettings());
+    // 2. Check permission status
+    permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        _showFeedback("Location permissions are denied.", false);
+        return;
+      }
+    }
 
+    if (permission == LocationPermission.deniedForever) {
+      _showFeedback("Location permissions are permanently denied. Please enable in settings.", false);
+      return;
+    }
+
+    // 3. Finally, get the position
+    Position position = await Geolocator.getCurrentPosition();
+    _latController.text = position.latitude.toString();
+    _longController.text = position.longitude.toString();
     setState(() {
-      _latController.text = position.latitude.toString();
-      _longController.text = position.longitude.toString();
+      isFetchingLocation = false;
     });
   }
 
-  // Inside your _RegisterScreenState class
-
   final AuthService _authService = AuthService();
-
-  // A helper function to show a Royal-styled SnackBar
   void _showFeedback(String message, bool isSuccess) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -152,17 +167,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
               const SizedBox(height: 15),
               // Location Fetcher Button
-              TextButton.icon(
-                onPressed: _getCurrentLocation,
-                icon: const Icon(Icons.my_location, color: AppColors.secondary),
-                label: const Text("Fetch Current Coordinates",
-                    style: TextStyle(color: AppColors.secondary)),
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.secondary, width: 1),
+                ),
+                padding: EdgeInsets.symmetric(horizontal: 2),
+                child: TextButton.icon(
+                  onPressed: () => {
+                    _getCurrentLocation(),
+                    setState(() {
+                      isFetchingLocation = true;
+                    })
+                  },
+                  icon: const Icon(Icons.my_location, color: AppColors.secondary),
+                  label: Text(isFetchingLocation ? "Fetching Location coordinates..." : "Fetch Current Coordinates",
+                      style: const TextStyle(color: AppColors.secondary)),
+                ),
               ),
+              const SizedBox(height: 20),
               Row(
                 children: [
-                  Expanded(child: _buildField("Latitude", Icons.explore, controller: _latController)),
+                  Expanded(child: _buildField("Latitude", Icons.explore, controller: _latController, isDisabled: true)),
                   const SizedBox(width: 10),
-                  Expanded(child: _buildField("Longitude", Icons.explore, controller: _longController)),
+                  Expanded(child: _buildField("Longitude", Icons.explore, controller: _longController, isDisabled: true)),
                 ],
               ),
 
@@ -179,7 +207,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: ElevatedButton(
                   onPressed: () {
                     if (_formKey.currentState!.validate()) {
-                      // Logic to save to your Model and send to API
+                      _handleRegister();
                     }
                   },
                   style: ElevatedButton.styleFrom(
@@ -187,7 +215,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     shadowColor: Colors.transparent,
                   ),
                   child: const Text("REGISTER",
-                      style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
+                      style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 18)),
                 ),
               ),
               const SizedBox(height: 50),
@@ -206,13 +234,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  Widget _buildField(String hint, IconData icon, {bool isPass = false, TextEditingController? controller}) {
+  Widget _buildField(String hint, IconData icon, {bool isPass = false, TextEditingController? controller, bool isDisabled = false}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: TextFormField(
+        enabled: !isDisabled,
         controller: controller,
         obscureText: isPass,
-        style: const TextStyle(color: AppColors.textPrimary),
+        style: TextStyle(color: isDisabled ? AppColors.secondary: AppColors.textPrimary),
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: TextStyle(color: AppColors.textSecondary.withOpacity(0.4), fontSize: 14),
@@ -227,6 +256,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: AppColors.secondary),
           ),
+          disabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: AppColors.secondary.withOpacity(0.4)),
+          )
         ),
       ),
     );
