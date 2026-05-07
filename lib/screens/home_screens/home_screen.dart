@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:ghar_360_app/properties_screens/properties_screen.dart';
 import 'package:ghar_360_app/utils/app_colors.dart';
+import 'package:provider/provider.dart';
+
+import '../../providers/user_provider.dart';
 // import 'package:google_fonts/google_fonts.dart'; // Uncomment after adding package
 
 class HomeScreen extends StatefulWidget {
@@ -12,6 +16,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
+    final userProvider = context.watch<UserProvider>();
+    final userData = userProvider.userData;
+    print("User Data: $userData");
     return Container(
       color: AppColors.background,
       child: SingleChildScrollView(
@@ -42,9 +49,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 "Welcome back,",
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
               ),
-              const Text(
-                "John Doe Real Estate", // Dealer Name
-                style: TextStyle(
+              Text(
+                userData != null ? '${userData['firstname']} ${userData['lastname']}' : "Guest", // Dealer Name
+                style: const TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
@@ -90,7 +97,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   _buildSectionTitle("Recent Properties"),
                   TextButton(
-                    onPressed: () {},
+                    onPressed: () {
+                      Navigator.push(context, MaterialPageRoute(builder: (context) => PropertiesScreen()));
+                    },
                     child: const Text("View All",
                         style: TextStyle(color: AppColors.secondary, fontSize: 12)),
                   ),

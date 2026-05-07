@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:ghar_360_app/utils/app_colors.dart';
+import 'package:provider/provider.dart';
+
+import '../models/property_model.dart';
+import '../providers/property_provider.dart';
+import '../providers/user_provider.dart';
 
 // 1. Enum to manage different filter categories
 enum FilterType { price, location, owner, propertyType }
@@ -14,15 +19,23 @@ class PropertiesScreen extends StatefulWidget {
 class _PropertiesScreenState extends State<PropertiesScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
-  // Example state variables for filters
-  double _maxPrice = 500000;
-  String _selectedCity = "Bhopal";
-
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+
+    // Fetch properties after build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final token = Provider.of<UserProvider>(context, listen: false).userData?['accessToken'];
+      if (token != null) {
+        Provider.of<PropertyProvider>(context, listen: false).fetchProperties(token);
+      }
+    });
   }
+
+  // Example state variables for filters
+  double _maxPrice = 500000;
+  String _selectedCity = "Bhopal";
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +116,7 @@ class _PropertiesScreenState extends State<PropertiesScreen> with SingleTickerPr
             Icon(icon, color: AppColors.secondary, size: 16),
             const SizedBox(width: 8),
             Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-            const Icon(Icons.arrow_drop_down, color: AppColors.secondary, size: 16),
+            // const Icon(Icons.arrow_drop_down, color: AppColors.secondary, size: 16),
           ],
         ),
       ),
@@ -220,22 +233,31 @@ class _PropertiesScreenState extends State<PropertiesScreen> with SingleTickerPr
     }
   }
 
-  // --- 4. LIST & CARD UI ---
   Widget _buildPropertyList({required String type}) {
+    final propertyProvider = context.watch<PropertyProvider>();
+
+    if (propertyProvider.isLoading) {
+      return const Center(child: CircularProgressIndicator(color: AppColors.secondary));
+    }
+
+    final list = type == "SALE" ? propertyProvider.saleProperties : propertyProvider.rentProperties;
+
+    if (list.isEmpty) {
+      return const Center(child: Text("No properties found", style: TextStyle(color: Colors.white)));
+    }
+
     return ListView.builder(
       padding: const EdgeInsets.all(20),
-      itemCount: 5,
-      itemBuilder: (context, index) => _buildPropertyCard(
-        title: type == "SALE" ? "Grand Royal Residency" : "Luxury Penthouse",
-        location: _selectedCity,
-        price: type == "SALE" ? "₹ 1.2 Cr" : "₹ 45,000 /mo",
-        type: type,
-        sqft: "1850 sq.ft",
-      ),
+      itemCount: list.length,
+      itemBuilder: (context, index) {
+        final property = list[index];
+        return _buildPropertyCard(property: property);
+      },
     );
   }
 
-  Widget _buildPropertyCard({required String title, required String location, required String price, required String type, required String sqft}) {
+// Update Card to use the Model and dot operator
+  Widget _buildPropertyCard({required PropertyModel property}) {
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
@@ -254,9 +276,9 @@ class _PropertiesScreenState extends State<PropertiesScreen> with SingleTickerPr
             child: const Center(child: Icon(Icons.image, color: Colors.white10, size: 40)),
           ),
           ListTile(
-            title: Text(title, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
-            subtitle: Text(location, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-            trailing: Text(price, style: const TextStyle(color: AppColors.secondary, fontWeight: FontWeight.bold)),
+            title: Text(property.ownerName, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
+            subtitle: Text("${property.locality}, ${property.address}", style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            trailing: Text("₹ ${property.price}", style: const TextStyle(color: AppColors.secondary, fontWeight: FontWeight.bold)),
           ),
         ],
       ),

@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:ghar_360_app/profile_screens/UserProfileScreen.dart';
-import 'package:ghar_360_app/properties_screens/PropertiesScreen.dart';
+import 'package:ghar_360_app/profile_screens/user_profile_screen.dart';
+import 'package:ghar_360_app/properties_screens/properties_screen.dart';
+import 'package:ghar_360_app/providers/property_provider.dart';
 import 'package:ghar_360_app/providers/user_provider.dart';
 import 'package:ghar_360_app/screens/home_screens/home_screen.dart';
 import 'package:ghar_360_app/screens/splash_screen.dart';
 import 'package:ghar_360_app/utils/app_colors.dart';
 import 'package:provider/provider.dart';
 
-void main() {
+void main() async{
+  WidgetsFlutterBinding.ensureInitialized();
+  final userProvider = UserProvider();
+  await userProvider.initializeUser();
   runApp(MultiProvider(
     providers: [
       ChangeNotifierProvider(create: (_) => UserProvider()),
+      ChangeNotifierProvider(create: (_) => PropertyProvider())
     ],
     child: const MyApp(),
   ),);
@@ -27,8 +32,8 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         fontFamily: 'Montserrat'
       ),
-      home: const MyHomePage(),
-      // home: const SplashScreen()
+      // home: const MyHomePage(),
+      home: const SplashScreen()
     );
   }
 }

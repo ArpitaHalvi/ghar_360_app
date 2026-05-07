@@ -1,64 +1,67 @@
 import 'dart:convert';
-import 'package:ghar_360_app/utils/urls.dart';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
-import '../models/user_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
+import '../utils/urls.dart';
 
 class AuthService {
-  Future<bool> registerUser(UserModel user) async {
-    try {
-      final response = await http.post(
-        registerUrl,
-        headers: {"Content-Type": "application/json"},
-        body: jsonEncode(user.toJson()),
-      );
-
-      final Map<String, dynamic> responseData = jsonDecode(response.body);
-
-      if (response.statusCode == 200 && responseData['success'] == true) {
-        // Registration success - Now save the important bits to local storage
-        await _saveUserSession(responseData['data']);
-        return true;
-      } else {
-        print("Registration Error: ${responseData['message']}");
-        return false;
-      }
-    } catch (e) {
-      print("Network Error: $e");
-      return false;
+  // We keep this private because only AuthService should touch the disk directly
+  Future<void> _saveToDisk(Map<String, dynamic> userData) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('userData', jsonEncode(userData));
+    await prefs.setBool('isLoggedIn', true);
+    if (userData['accessToken'] != null) {
+      await prefs.setString('accessToken', userData['accessToken']);
     }
   }
 
-  // Save data to Shared Preferences
-  Future<void> _saveUserSession(Map<String, dynamic> userData) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('userId', userData['id']);
-    await prefs.setString('username', userData['username']);
-    await prefs.setString('email', userData['email']);
-    await prefs.setBool('isLoggedIn', true);
-  }
-  Future<Map<String, dynamic>?> loginUser(String email, String password) async {
+  Future<Map<String, dynamic>?> loginUser(String username, String password) async {
     try {
+      print("API function triggered...");
+      print("Username: $username Password: $password");
       final response = await http.post(
         loginUrl,
-        body: jsonEncode({"email": email, "password": password}),
         headers: {"Content-Type": "application/json"},
+        body: jsonEncode({"username": username, "password": password}),
       );
+      print("Response from login API: $response");
 
       final data = jsonDecode(response.body);
+      print("data from login: $data");
 
       if (response.statusCode == 200 && data['success'] == true) {
-        // PERMANENT STORAGE: Save session so user stays logged in after restart
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool('isLoggedIn', true);
-        await prefs.setString('userData', jsonEncode(data['data']));
-
+        // Save to disk first
+        await _saveToDisk(data['data']);
         return data;
       }
-      return null;
+      return data;
     } catch (e) {
       return null;
+    }
+  }
+
+  Future<http.Response> logoutUser(String token) async {
+    try {
+      final response = await http.post(
+        logoutUrl,
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return response;
+      } else {
+        // It's helpful to include the status code in the error message
+        throw Exception('Server error (${response.statusCode}): Failed to logout');
+      }
+    } on http.ClientException catch (e) {
+      // Specifically catch network/client-side issues
+      throw Exception('Network error: ${e.message}');
+    } catch (e) {
+      // Catch any other unexpected errors
+      throw Exception('An unexpected error occurred: $e');
     }
   }
 }

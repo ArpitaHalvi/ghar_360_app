@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:ghar_360_app/providers/user_provider.dart';
+import 'package:ghar_360_app/screens/auth/login_screen.dart';
+import 'package:ghar_360_app/services/auth_service.dart';
 import 'package:ghar_360_app/utils/app_colors.dart';
+import 'package:provider/provider.dart';
+
+import '../models/user_model.dart';
 
 class UserProfileScreen extends StatefulWidget {
   const UserProfileScreen({super.key});
@@ -9,13 +15,21 @@ class UserProfileScreen extends StatefulWidget {
 }
 
 class _UserProfileScreenState extends State<UserProfileScreen> {
-  // Mock data for the subscription
   final int totalPlanDays = 365;
   final int daysRemaining = 45;
 
   @override
   Widget build(BuildContext context) {
     double progress = daysRemaining / totalPlanDays;
+    final userProvider = context.watch<UserProvider>();
+    final userData = userProvider.userData;
+
+    // Handle null case if user data isn't loaded yet
+    if (userData == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator(color: AppColors.secondary,)),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -25,7 +39,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             const SizedBox(height: 60),
 
             // --- 1. PROFILE HEADER ---
-            _buildProfileHeader(),
+            _buildProfileHeader(userData),
 
             const SizedBox(height: 30),
 
@@ -38,7 +52,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             const SizedBox(height: 30),
 
             // --- 3. DEALER DETAILS ---
-            _buildInfoSection(),
+            _buildInfoSection(userData),
 
             const SizedBox(height: 20),
 
@@ -51,7 +65,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     );
   }
 
-  Widget _buildProfileHeader() {
+  Widget _buildProfileHeader(Map<dynamic, dynamic> data) {
     return Column(
       children: [
         Container(
@@ -67,12 +81,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           ),
         ),
         const SizedBox(height: 15),
-        const Text(
-          "John Doe",
-          style: TextStyle(color: AppColors.textPrimary, fontSize: 22, fontWeight: FontWeight.bold),
+        Text(
+          "${data['salutation']} ${data['firstname']} ${data['lastname']} ",
+          style: const TextStyle(color: AppColors.textPrimary, fontSize: 22, fontWeight: FontWeight.bold),
         ),
         const Text(
-          "Senior Property Dealer",
+          "Property Dealer",
           style: TextStyle(color: AppColors.secondary, fontSize: 14, letterSpacing: 1.2),
         ),
       ],
@@ -146,7 +160,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     );
   }
 
-  Widget _buildInfoSection() {
+  Widget _buildInfoSection(Map<dynamic, dynamic> data) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 24),
       padding: const EdgeInsets.all(8),
@@ -156,10 +170,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       ),
       child: Column(
         children: [
-          _infoTile(Icons.email_outlined, "Email", "john.doe@ghar360.com"),
-          _infoTile(Icons.phone_outlined, "Contact", "+91 9876543210"),
-          _infoTile(Icons.location_on_outlined, "Office", "Arera Colony, Bhopal, MP"),
-          _infoTile(Icons.business_center_outlined, "License ID", "RES001245"),
+          _infoTile(Icons.email_outlined, "Email", data['email']),
+          _infoTile(Icons.phone_outlined, "Contact", data['phoneNo']),
+          if(data['city'] != null && data['state'] != null && data['country'] != null)
+            _infoTile(Icons.location_on_outlined, "Office",'${data['city']} ${data['state']} ${data['country']}'),
+          _infoTile(Icons.business_center_outlined, "Alternate Number", data['alternativeNo']),
         ],
       ),
     );
@@ -175,8 +190,42 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
   Widget _buildLogoutButton() {
     return TextButton.icon(
-      onPressed: () {
-        // Handle Logout Logic
+      onPressed: () async {
+        // 1. Show a loading indicator (optional but recommended)
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => const Center(child: CircularProgressIndicator()),
+        );
+
+        try {
+          final authService = AuthService();
+          final userProvider = context.read<UserProvider>();
+          final String? token = userProvider.userData?['accessToken'];
+
+          if (token != null) {
+            final res = await authService.logoutUser(token);
+            if (res.statusCode == 200) {
+              await userProvider.logout();
+              if (mounted) {
+                Navigator.of(context).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Logged out successfully!")),
+                );
+                Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => LoginScreen()));
+              }
+            }
+          } else {
+            throw Exception("Session token not found");
+          }
+        } catch (e) {
+          if (mounted) {
+            Navigator.of(context).pop();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text("Logout failed: ${e.toString()}")),
+            );
+          }
+        }
       },
       icon: const Icon(Icons.logout, color: Colors.redAccent),
       label: const Text("Logout Session", style: TextStyle(color: Colors.redAccent)),

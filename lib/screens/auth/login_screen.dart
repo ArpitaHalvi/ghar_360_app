@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:ghar_360_app/screens/auth/register_screen.dart';
+import 'package:ghar_360_app/main.dart';
+import 'package:ghar_360_app/screens/home_screens/home_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/user_provider.dart';
@@ -14,9 +15,11 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false;
+  bool _obscurePassword = true;
+
 
   Future<void> _handleLogin() async {
     setState(() => _isLoading = true);
@@ -25,7 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
     // Assuming your login API accepts email and password
     // and returns the same JSON structure as your Register response
     final response = await authService.loginUser(
-      _emailController.text,
+      _usernameController.text,
       _passwordController.text,
     );
 
@@ -36,13 +39,21 @@ class _LoginScreenState extends State<LoginScreen> {
       Provider.of<UserProvider>(context, listen: false).setUser(response['data']);
 
       // 2. Navigate to Dashboard
-      Navigator.pushReplacementNamed(context, '/dashboard');
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => MyHomePage()));
     } else {
       // Show error snackbar
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Invalid Credentials"), backgroundColor: Colors.redAccent),
       );
     }
+  }
+
+  @override
+  void initState() {
+    // TODO: implement initState
+    super.initState();
+    final userProvider = UserProvider();
+    print("User: ${userProvider.userData}");
   }
   @override
   Widget build(BuildContext context) {
@@ -105,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 50),
 
                 _buildTextField(
-                  controller: _emailController,
+                  controller: _usernameController,
                   hint: "Email Address",
                   icon: Icons.email_outlined,
                 ),
@@ -158,15 +169,24 @@ class _LoginScreenState extends State<LoginScreen> {
                         borderRadius: BorderRadius.circular(15),
                       ),
                     ),
-                    child: const Text(
+                    child: _isLoading
+                        ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary, // Deep Navy on Gold background
+                        strokeWidth: 3,
+                      ),
+                    )
+                        : const Text(
                       "LOG IN",
                       style: TextStyle(
                         color: AppColors.primary,
                         fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                        fontSize: 16, // Reduced slightly to ensure it stays on one line
                         letterSpacing: 1.5,
                       ),
-                    ),
+                    )
                   ),
                 ),
 
@@ -211,7 +231,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     return TextField(
       controller: controller,
-      obscureText: isPassword,
+      obscureText: isPassword ? _obscurePassword : false,
       style: const TextStyle(color: AppColors.textPrimary),
       decoration: InputDecoration(
         hintText: hint,
@@ -228,7 +248,19 @@ class _LoginScreenState extends State<LoginScreen> {
           borderRadius: BorderRadius.circular(15),
           borderSide: const BorderSide(color: AppColors.secondary, width: 1.5),
         ),
-        suffixIcon: isPassword ? Icon(Icons.remove_red_eye, color: AppColors.secondary, size: 22) : null
+        suffixIcon: isPassword
+            ? IconButton(
+          icon: Icon(
+            _obscurePassword ? Icons.visibility_off : Icons.visibility,
+            color: AppColors.secondary,
+            size: 22,
+          ),
+          onPressed: () {
+            setState(() {
+              _obscurePassword = !_obscurePassword;
+            });
+          },
+        ) : null,
       ),
     );
   }
