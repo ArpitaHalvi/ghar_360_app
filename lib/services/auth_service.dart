@@ -53,8 +53,8 @@ class AuthService {
       if (response.statusCode == 200) {
         return response;
       } else {
-        // It's helpful to include the status code in the error message
-        throw Exception('Server error (${response.statusCode}): Failed to logout');
+        // Include the status code and response body so the real server-side reason is visible
+        throw Exception('Server error (${response.statusCode}): Failed to logout - ${response.body}');
       }
     } on http.ClientException catch (e) {
       // Specifically catch network/client-side issues

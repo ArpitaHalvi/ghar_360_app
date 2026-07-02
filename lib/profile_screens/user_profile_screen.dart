@@ -180,11 +180,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     );
   }
 
-  Widget _infoTile(IconData icon, String label, String value) {
+  Widget _infoTile(IconData icon, String label, dynamic value) {
+    final displayValue = value?.toString() ?? "N/A";
     return ListTile(
       leading: Icon(icon, color: AppColors.secondary, size: 20),
       title: Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-      subtitle: Text(value, style: const TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
+      subtitle: Text(displayValue, style: const TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
     );
   }
 

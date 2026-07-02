@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ghar_360_app/properties_screens/properties_screen.dart';
+import 'package:ghar_360_app/providers/property_provider.dart';
 import 'package:ghar_360_app/utils/app_colors.dart';
 import 'package:provider/provider.dart';
 
@@ -15,10 +16,21 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final token = context.read<UserProvider>().userData?['accessToken'];
+      if (token != null) {
+        context.read<PropertyProvider>().fetchProperties(token);
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final userProvider = context.watch<UserProvider>();
     final userData = userProvider.userData;
-    print("User Data: $userData");
+    context.watch<PropertyProvider>();
     return Container(
       color: AppColors.background,
       child: SingleChildScrollView(

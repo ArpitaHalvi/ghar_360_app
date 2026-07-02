@@ -2,38 +2,42 @@ import 'package:flutter/material.dart';
 import 'package:ghar_360_app/profile_screens/user_profile_screen.dart';
 import 'package:ghar_360_app/properties_screens/properties_screen.dart';
 import 'package:ghar_360_app/providers/property_provider.dart';
+import 'package:ghar_360_app/providers/tour_provider.dart';
 import 'package:ghar_360_app/providers/user_provider.dart';
+import 'package:ghar_360_app/screens/auth/login_screen.dart';
 import 'package:ghar_360_app/screens/home_screens/home_screen.dart';
 import 'package:ghar_360_app/screens/splash_screen.dart';
 import 'package:ghar_360_app/utils/app_colors.dart';
 import 'package:provider/provider.dart';
 
-void main() async{
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final userProvider = UserProvider();
   await userProvider.initializeUser();
   runApp(MultiProvider(
     providers: [
-      ChangeNotifierProvider(create: (_) => UserProvider()),
-      ChangeNotifierProvider(create: (_) => PropertyProvider())
+      // Reuse the same instance that already loaded data from disk
+      ChangeNotifierProvider.value(value: userProvider),
+      ChangeNotifierProvider(create: (_) => PropertyProvider()),
+      ChangeNotifierProvider(create: (_) => TourProvider()),
     ],
     child: const MyApp(),
-  ),);
+  ));
 }
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
   @override
   Widget build(BuildContext context) {
+    final isAuthenticated = context.watch<UserProvider>().isAuthenticated;
     return MaterialApp(
       title: 'GHAR 360',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        fontFamily: 'Montserrat'
+        fontFamily: 'Montserrat',
       ),
-      // home: const MyHomePage(),
-      home: const SplashScreen()
+      home: isAuthenticated ? const MyHomePage() : const LoginScreen(),
     );
   }
 }
