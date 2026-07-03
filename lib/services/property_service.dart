@@ -4,8 +4,14 @@ import '../models/property_model.dart';
 import '../utils/urls.dart'; // Ensure propertyUrl is defined here
 
 class PropertyService {
-  static Future<List<PropertyModel>?> getDealerProperties(String token,
-      {String propertyId = ""}) async {
+  static Future<List<PropertyModel>?> getDealerProperties(
+    String token, {
+    String propertyId = "",
+    String city = "",
+    String state = "",
+    double? minPrice,
+    double? maxPrice,
+  }) async {
     try {
       final response = await http.post(
         propertiesUrl,
@@ -17,11 +23,11 @@ class PropertyService {
           "propertyId": propertyId,
           "type": "",
           "ownerName": "",
-          "city": "",
-          "state": "",
+          "city": city,
+          "state": state,
           "locality": "",
-          "minPrice": null,
-          "maxPrice": null,
+          "minPrice": minPrice,
+          "maxPrice": maxPrice,
           "startDate": null,
           "endDate": null,
           "isAdmin": ""

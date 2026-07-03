@@ -9,8 +9,12 @@ final Uri logoutUrl = Uri.parse("$baseUrl/auth/logout");
 final Uri propertiesUrl = Uri.parse("$baseUrl/api/properties/my");
 
 // ------------- MEDIA AND IMAGES ROUTES ------------
-final Uri imagesUrl = Uri.parse("$baseUrl/api/images/"); // images/propertyId
-final Uri mediaUrl = Uri.parse("$baseUrl/api/media/"); // media/propertyId
+Uri imagesUrl(String propertyId) =>
+    Uri.parse("$baseUrl/api/images/$propertyId");
+
+Uri mediaUrl(String propertyId, {String? mediaType}) => Uri.parse(
+  "$baseUrl/api/media/$propertyId",
+).replace(queryParameters: mediaType != null ? {"mediaType": mediaType} : null);
 
 // ------------- TOUR ROUTES ------------
 Uri tourUrl(String propertyId) =>
@@ -18,6 +22,5 @@ Uri tourUrl(String propertyId) =>
 
 // ------------- STATES AND CITIES ROUTES ------------
 final Uri statesUrl = Uri.parse("$baseUrl/api/location/map/states");
-final Uri citiesUrl = Uri.parse(
-  "$baseUrl/api/location/map/cities/",
-); // cities/stateCode
+Uri citiesUrl(String stateCode) =>
+    Uri.parse("$baseUrl/api/location/map/cities/$stateCode");

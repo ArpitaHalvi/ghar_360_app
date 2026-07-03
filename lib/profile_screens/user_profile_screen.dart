@@ -199,33 +199,28 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           builder: (context) => const Center(child: CircularProgressIndicator()),
         );
 
-        try {
-          final authService = AuthService();
-          final userProvider = context.read<UserProvider>();
-          final String? token = userProvider.userData?['accessToken'];
+        final authService = AuthService();
+        final userProvider = context.read<UserProvider>();
+        final String? token = userProvider.userData?['accessToken'];
 
-          if (token != null) {
-            final res = await authService.logoutUser(token);
-            if (res.statusCode == 200) {
-              await userProvider.logout();
-              if (mounted) {
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Logged out successfully!")),
-                );
-                Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => LoginScreen()));
-              }
-            }
-          } else {
-            throw Exception("Session token not found");
+        // Best-effort: tell the server to invalidate the session, but don't
+        // let a slow/failed API call block clearing local data below.
+        if (token != null) {
+          try {
+            await authService.logoutUser(token);
+          } catch (_) {
+            // Ignored: local logout must proceed regardless of network/API errors.
           }
-        } catch (e) {
-          if (mounted) {
-            Navigator.of(context).pop();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text("Logout failed: ${e.toString()}")),
-            );
-          }
+        }
+
+        await userProvider.logout();
+
+        if (mounted) {
+          Navigator.of(context).pop();
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Logged out successfully!")),
+          );
+          Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => LoginScreen()));
         }
       },
       icon: const Icon(Icons.logout, color: Colors.redAccent),
