@@ -11,6 +11,7 @@ class PropertyModel {
   final double longitude;
   final double price;
   final String dealerCode;
+  final String? thumbnailUrl;
 
   PropertyModel({
     required this.id,
@@ -25,6 +26,7 @@ class PropertyModel {
     required this.longitude,
     required this.price,
     required this.dealerCode,
+    this.thumbnailUrl,
   });
 
   factory PropertyModel.fromJson(Map<String, dynamic> json) {
@@ -41,6 +43,7 @@ class PropertyModel {
       longitude: (json['longitude'] as num).toDouble(),
       price: (json['price'] as num).toDouble(),
       dealerCode: json['dealerCode'] ?? '',
+      thumbnailUrl: json['thumbnailUrl'],
     );
   }
 }

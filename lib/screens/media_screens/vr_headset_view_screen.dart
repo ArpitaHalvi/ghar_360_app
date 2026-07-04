@@ -2,24 +2,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
-/// Plays a single video split into two mirrored halves (left/right),
-/// formatted for viewing through a VR headset (e.g. Google Cardboard)
-/// with the phone placed in landscape.
+/// Plays a property's video(s) split into two mirrored halves (left/right),
+/// formatted for viewing through a VR headset (e.g. Google Cardboard) with
+/// the phone placed in landscape.
+///
+/// When more than one video is available, they auto-advance one after
+/// another and loop back to the first — once the phone is inside the
+/// headset there's no way to reach an on-screen "next" button, so playback
+/// must be fully hands-free.
 class VRHeadsetViewScreen extends StatefulWidget {
-  final String videoUrl;
-  final String? title;
+  final List<String> videoUrls;
 
-  const VRHeadsetViewScreen({super.key, required this.videoUrl, this.title});
+  const VRHeadsetViewScreen({super.key, required this.videoUrls});
 
   @override
   State<VRHeadsetViewScreen> createState() => _VRHeadsetViewScreenState();
 }
 
 class _VRHeadsetViewScreenState extends State<VRHeadsetViewScreen> {
-  late final VideoPlayerController _controller;
+  late VideoPlayerController _controller;
+  int _currentIndex = 0;
   bool _initialized = false;
   bool _error = false;
   bool _showControls = true;
+
+  bool get _isPlaylist => widget.videoUrls.length > 1;
 
   @override
   void initState() {
@@ -29,20 +36,62 @@ class _VRHeadsetViewScreenState extends State<VRHeadsetViewScreen> {
       DeviceOrientation.landscapeRight,
     ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.videoUrl))
-      ..initialize().then((_) {
-        if (!mounted) return;
-        setState(() => _initialized = true);
+    _controller = _createController(_currentIndex);
+    _initController();
+  }
+
+  VideoPlayerController _createController(int index) {
+    return VideoPlayerController.networkUrl(
+      Uri.parse(widget.videoUrls[index]),
+    );
+  }
+
+  void _initController() {
+    _controller.initialize().then((_) {
+      if (!mounted) return;
+      setState(() => _initialized = true);
+      if (_isPlaylist) {
+        _controller.addListener(_onVideoProgress);
+      } else {
         _controller.setLooping(true);
-        _controller.play();
-      }).catchError((_) {
-        if (!mounted) return;
-        setState(() => _error = true);
-      });
+      }
+      _controller.play();
+    }).catchError((_) {
+      if (!mounted) return;
+      setState(() => _error = true);
+    });
+  }
+
+  void _onVideoProgress() {
+    final value = _controller.value;
+    if (value.isInitialized &&
+        value.duration > Duration.zero &&
+        value.position >= value.duration) {
+      _playNext();
+    }
+  }
+
+  void _playNext() {
+    final oldController = _controller;
+    oldController.removeListener(_onVideoProgress);
+
+    final nextIndex = (_currentIndex + 1) % widget.videoUrls.length;
+    final newController = _createController(nextIndex);
+
+    setState(() {
+      _currentIndex = nextIndex;
+      _initialized = false;
+      _error = false;
+      _controller = newController;
+    });
+
+    _initController();
+    oldController.dispose();
   }
 
   @override
   void dispose() {
+    _controller.removeListener(_onVideoProgress);
     _controller.dispose();
     SystemChrome.setPreferredOrientations([]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -106,6 +155,17 @@ class _VRHeadsetViewScreenState extends State<VRHeadsetViewScreen> {
                   ),
                 ),
               ),
+              if (_isPlaylist)
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: SafeArea(
+                    child: Text(
+                      "Video ${_currentIndex + 1} / ${widget.videoUrls.length}",
+                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                  ),
+                ),
               if (_initialized && !_error)
                 Positioned(
                   bottom: 12,

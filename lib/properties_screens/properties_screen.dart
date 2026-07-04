@@ -1,15 +1,13 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:ghar_360_app/utils/app_colors.dart';
 import 'package:provider/provider.dart';
 
-import '../models/media_model.dart';
 import '../models/property_model.dart';
 import '../providers/property_provider.dart';
 import '../providers/user_provider.dart';
 import '../services/location_service.dart';
-import '../services/media_service.dart';
-import '../screens/media_screens/panorama_360_view_screen.dart';
-import '../screens/media_screens/vr_headset_view_screen.dart';
+import '../widgets/property_media_options_sheet.dart';
 
 // 1. Enum to manage different filter categories
 // Property type is not a separate filter since SALE/RENT is already
@@ -240,7 +238,11 @@ class _PropertiesScreenState extends State<PropertiesScreen>
         ),
         child: const Row(
           children: [
-            Icon(Icons.filter_alt_off_outlined, color: Colors.redAccent, size: 16),
+            Icon(
+              Icons.filter_alt_off_outlined,
+              color: Colors.redAccent,
+              size: 16,
+            ),
             SizedBox(width: 8),
             Text(
               "Clear Filter",
@@ -518,6 +520,19 @@ class _PropertiesScreenState extends State<PropertiesScreen>
     }
   }
 
+  void _maybeLoadMore() {
+    final token =
+        Provider.of<UserProvider>(
+          context,
+          listen: false,
+        ).userData?['accessToken'];
+    if (token == null) return;
+    Provider.of<PropertyProvider>(
+      context,
+      listen: false,
+    ).loadMoreProperties(token);
+  }
+
   Widget _buildPropertyList({required String type}) {
     final propertyProvider = context.watch<PropertyProvider>();
 
@@ -541,20 +556,37 @@ class _PropertiesScreenState extends State<PropertiesScreen>
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(20),
-      itemCount: list.length,
-      itemBuilder: (context, index) {
-        final property = list[index];
-        return _buildPropertyCard(property: property);
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification.metrics.pixels >=
+            notification.metrics.maxScrollExtent - 200) {
+          _maybeLoadMore();
+        }
+        return false;
       },
+      child: ListView.builder(
+        padding: const EdgeInsets.all(20),
+        itemCount: list.length + (propertyProvider.hasMore ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index >= list.length) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: CircularProgressIndicator(color: AppColors.secondary),
+              ),
+            );
+          }
+          final property = list[index];
+          return _buildPropertyCard(property: property);
+        },
+      ),
     );
   }
 
   // Update Card to use the Model and dot operator
   Widget _buildPropertyCard({required PropertyModel property}) {
     return GestureDetector(
-      onTap: () => _showMediaOptions(context, property),
+      onTap: () => showPropertyMediaOptions(context, property),
       child: Container(
         margin: const EdgeInsets.only(bottom: 20),
         decoration: BoxDecoration(
@@ -564,16 +596,42 @@ class _PropertiesScreenState extends State<PropertiesScreen>
         ),
         child: Column(
           children: [
-            Container(
-              height: 150,
-              decoration: BoxDecoration(
-                color: Colors.grey[900],
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(15),
-                ),
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(15),
               ),
-              child: const Center(
-                child: Icon(Icons.image, color: Colors.white10, size: 40),
+              child: Container(
+                height: 150,
+                width: double.infinity,
+                color: Colors.grey[900],
+                child:
+                    property.thumbnailUrl != null
+                        ? CachedNetworkImage(
+                          imageUrl: property.thumbnailUrl!,
+                          fit: BoxFit.cover,
+                          placeholder:
+                              (context, url) => const Center(
+                                child: CircularProgressIndicator(
+                                  color: AppColors.secondary,
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                          errorWidget:
+                              (context, url, error) => const Center(
+                                child: Icon(
+                                  Icons.image,
+                                  color: Colors.white10,
+                                  size: 40,
+                                ),
+                              ),
+                        )
+                        : const Center(
+                          child: Icon(
+                            Icons.image,
+                            color: Colors.white10,
+                            size: 40,
+                          ),
+                        ),
               ),
             ),
             ListTile(
@@ -605,195 +663,4 @@ class _PropertiesScreenState extends State<PropertiesScreen>
     );
   }
 
-  // --- MEDIA OPTIONS (shown when a property is tapped) ---
-  void _showMediaOptions(BuildContext context, PropertyModel property) {
-    final token =
-        Provider.of<UserProvider>(
-          context,
-          listen: false,
-        ).userData?['accessToken'];
-    if (token == null) return;
-
-    final propertyId = property.id.toString();
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.primary,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
-      ),
-      builder: (sheetContext) {
-        return FutureBuilder<List<List<MediaModel>>>(
-          future: Future.wait([
-            MediaService.getImages(token, propertyId),
-            MediaService.getMedia(token, propertyId, mediaType: "VIDEO"),
-          ]),
-          builder: (context, snapshot) {
-            final loading =
-                snapshot.connectionState != ConnectionState.done;
-            final images = loading ? <MediaModel>[] : snapshot.data![0];
-            final videos = loading ? <MediaModel>[] : snapshot.data![1];
-
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-                left: 24,
-                right: 24,
-                top: 24,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        "VIEW PROPERTY",
-                        style: TextStyle(
-                          color: AppColors.secondary,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.5,
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(
-                          Icons.close,
-                          color: AppColors.textSecondary,
-                        ),
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                    ],
-                  ),
-                  const Divider(color: Colors.white10),
-                  const SizedBox(height: 12),
-                  if (loading)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 30),
-                      child: Center(
-                        child: CircularProgressIndicator(
-                          color: AppColors.secondary,
-                        ),
-                      ),
-                    )
-                  else ...[
-                    _mediaOptionTile(
-                      icon: Icons.threesixty,
-                      title: "360° Photo View",
-                      subtitle:
-                          images.isNotEmpty
-                              ? "${images.length} photo(s) available"
-                              : "No photos available",
-                      enabled: images.isNotEmpty,
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder:
-                                (_) => Panorama360ViewScreen(
-                                  imageUrls:
-                                      images.map((m) => m.url).toList(),
-                                ),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _mediaOptionTile(
-                      icon: Icons.vrpano_outlined,
-                      title: "VR Headset View",
-                      subtitle:
-                          videos.isNotEmpty
-                              ? "Video tour available"
-                              : "No video available",
-                      enabled: videos.isNotEmpty,
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder:
-                                (_) => VRHeadsetViewScreen(
-                                  videoUrl: videos.first.url,
-                                ),
-                          ),
-                        );
-                      },
-                    ),
-                    if (images.isEmpty && videos.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Center(
-                          child: Text(
-                            "No media available for this property",
-                            style: TextStyle(color: AppColors.textSecondary),
-                          ),
-                        ),
-                      ),
-                  ],
-                  const SizedBox(height: 12),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _mediaOptionTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required bool enabled,
-    required VoidCallback onTap,
-  }) {
-    return Opacity(
-      opacity: enabled ? 1 : 0.4,
-      child: GestureDetector(
-        onTap: enabled ? onTap : null,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: AppColors.secondary.withOpacity(0.2)),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: AppColors.secondary, size: 28),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (enabled)
-                const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

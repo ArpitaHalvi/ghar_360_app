@@ -1,10 +1,13 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:ghar_360_app/properties_screens/properties_screen.dart';
 import 'package:ghar_360_app/providers/property_provider.dart';
 import 'package:ghar_360_app/utils/app_colors.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/property_model.dart';
 import '../../providers/user_provider.dart';
+import '../../widgets/property_media_options_sheet.dart';
 // import 'package:google_fonts/google_fonts.dart'; // Uncomment after adding package
 
 class HomeScreen extends StatefulWidget {
@@ -30,7 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final userProvider = context.watch<UserProvider>();
     final userData = userProvider.userData;
-    context.watch<PropertyProvider>();
+    final propertyProvider = context.watch<PropertyProvider>();
     return Container(
       color: AppColors.background,
       child: SingleChildScrollView(
@@ -81,7 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Expanded(
                     child: _buildStatCard(
                       title: "FOR SALE",
-                      count: "24",
+                      count: "${propertyProvider.saleProperties.length}",
                       icon: Icons.sell_outlined,
                       gradient: AppGradients.goldGradient,
                     ),
@@ -90,7 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Expanded(
                     child: _buildStatCard(
                       title: "FOR RENT",
-                      count: "12",
+                      count: "${propertyProvider.rentProperties.length}",
                       icon: Icons.key_outlined,
                       gradient: LinearGradient(
                         colors: [Colors.white10, Colors.white12],
@@ -120,20 +123,31 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 10),
 
               // --- PROPERTY LIST ---
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(), // Scroll handled by SingleChildScrollView
-                itemCount: 3, // Replace with your property list length
-                itemBuilder: (context, index) {
-                  return _buildPropertyCard(
-                    title: "Royal Empire Villa",
-                    location: "Arera Colony, Bhopal",
-                    price: "₹ 2.5 Cr",
-                    type: "SALE",
-                    sqft: "3200 sq.ft",
-                  );
-                },
-              ),
+              if (propertyProvider.isLoading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppColors.secondary),
+                  ),
+                )
+              else if (propertyProvider.recentProperties().isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Text(
+                    "No properties found",
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                )
+              else
+                ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(), // Scroll handled by SingleChildScrollView
+                  itemCount: propertyProvider.recentProperties().length,
+                  itemBuilder: (context, index) {
+                    final property = propertyProvider.recentProperties()[index];
+                    return _buildPropertyCard(property: property);
+                  },
+                ),
               const SizedBox(height: 30),
             ],
           ),
@@ -210,131 +224,130 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildPropertyCard({
-    required String title,
-    required String location,
-    required String price,
-    required String type,
-    required String sqft,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.secondary.withOpacity(0.1)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Image Section
-          Stack(
-            children: [
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                child: Container(
-                  height: 180,
-                  width: double.infinity,
-                  color: Colors.grey[900], // Placeholder color
-                  child: const Icon(Icons.image, color: Colors.white24, size: 50),
-                  // Replace with Image.network or Image.asset
-                ),
-              ),
-              // Price Badge
-              Positioned(
-                top: 15,
-                right: 15,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    gradient: AppGradients.goldGradient,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    price,
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-              ),
-              // Type Badge (Rent/Sale)
-              Positioned(
-                top: 15,
-                left: 15,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.8),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.secondary, width: 0.5),
-                  ),
-                  child: Text(
-                    type,
-                    style: const TextStyle(color: AppColors.secondary, fontSize: 10, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          // Details Section
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildPropertyCard({required PropertyModel property}) {
+    return GestureDetector(
+      onTap: () => showPropertyMediaOptions(context, property),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 20),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.secondary.withOpacity(0.1)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Image Section
+            Stack(
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                  child: Container(
+                    height: 180,
+                    width: double.infinity,
+                    color: Colors.grey[900],
+                    child:
+                        property.thumbnailUrl != null
+                            ? CachedNetworkImage(
+                              imageUrl: property.thumbnailUrl!,
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                              height: 180,
+                              placeholder:
+                                  (context, url) => const Center(
+                                    child: CircularProgressIndicator(
+                                      color: AppColors.secondary,
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                              errorWidget:
+                                  (context, url, error) => const Icon(
+                                    Icons.image,
+                                    color: Colors.white24,
+                                    size: 50,
+                                  ),
+                            )
+                            : const Icon(
+                              Icons.image,
+                              color: Colors.white24,
+                              size: 50,
+                            ),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(Icons.location_on_outlined, color: AppColors.secondary, size: 14),
-                    const SizedBox(width: 4),
-                    Text(
-                      location,
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                // Price Badge
+                Positioned(
+                  top: 15,
+                  right: 15,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      gradient: AppGradients.goldGradient,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                  ],
+                    child: Text(
+                      "₹ ${property.price}",
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12.0),
-                  child: Divider(color: Colors.white10),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _propertyFeature(Icons.straighten, sqft),
-                    _propertyFeature(Icons.bed_outlined, "4 BHK"),
-                    _propertyFeature(Icons.bathtub_outlined, "3 Bath"),
-                  ],
+                // Type Badge (Rent/Sale)
+                Positioned(
+                  top: 15,
+                  left: 15,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withOpacity(0.8),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.secondary, width: 0.5),
+                    ),
+                    child: Text(
+                      property.type,
+                      style: const TextStyle(color: AppColors.secondary, fontSize: 10, fontWeight: FontWeight.bold),
+                    ),
+                  ),
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
 
-  Widget _propertyFeature(IconData icon, String text) {
-    return Row(
-      children: [
-        Icon(icon, color: AppColors.secondary, size: 16),
-        const SizedBox(width: 6),
-        Text(
-          text,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            // Details Section
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    property.ownerName,
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(Icons.location_on_outlined, color: AppColors.secondary, size: 14),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          "${property.locality}, ${property.address}",
+                          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

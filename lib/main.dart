@@ -25,8 +25,16 @@ void main() async {
   ));
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  bool _showSplash = true;
+
   @override
   Widget build(BuildContext context) {
     final isAuthenticated = context.watch<UserProvider>().isAuthenticated;
@@ -37,7 +45,12 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         fontFamily: 'Montserrat',
       ),
-      home: isAuthenticated ? const MyHomePage() : const LoginScreen(),
+      home:
+          _showSplash
+              ? SplashScreen(
+                onFinished: () => setState(() => _showSplash = false),
+              )
+              : (isAuthenticated ? const MyHomePage() : const LoginScreen()),
     );
   }
 }

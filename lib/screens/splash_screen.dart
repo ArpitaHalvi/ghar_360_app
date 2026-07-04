@@ -48,10 +48,11 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import '../utils/app_colors.dart';
-import 'auth/login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  final VoidCallback onFinished;
+
+  const SplashScreen({super.key, required this.onFinished});
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -73,16 +74,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
     Timer(const Duration(seconds: 4), () {
       if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, animation, secondaryAnimation) => const LoginScreen(),
-            transitionsBuilder: (context, animation, secondaryAnimation, child) {
-              return FadeTransition(opacity: animation, child: child);
-            },
-            transitionDuration: const Duration(milliseconds: 800),
-          ),
-        );
+        widget.onFinished();
       }
     });
   }

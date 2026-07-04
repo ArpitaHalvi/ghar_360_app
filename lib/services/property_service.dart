@@ -11,6 +11,8 @@ class PropertyService {
     String state = "",
     double? minPrice,
     double? maxPrice,
+    int page = 0,
+    int size = 10,
   }) async {
     try {
       final response = await http.post(
@@ -30,7 +32,9 @@ class PropertyService {
           "maxPrice": maxPrice,
           "startDate": null,
           "endDate": null,
-          "isAdmin": ""
+          "isAdmin": "",
+          "page": page,
+          "size": size,
         }),
       );
 
