@@ -39,9 +39,9 @@ class PropertyModel {
       address: json['address'] ?? '',
       city: json['city'],
       state: json['state'],
-      lat: (json['lat'] as num).toDouble(),
-      longitude: (json['longitude'] as num).toDouble(),
-      price: (json['price'] as num).toDouble(),
+      lat: (json['lat'] as num?)?.toDouble() ?? 0.0,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? 0.0,
+      price: (json['price'] as num?)?.toDouble() ?? 0.0,
       dealerCode: json['dealerCode'] ?? '',
       thumbnailUrl: json['thumbnailUrl'],
     );

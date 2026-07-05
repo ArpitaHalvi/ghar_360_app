@@ -80,7 +80,7 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.black,
       // appBar: AppBar(
       //   backgroundColor: Colors.transparent,
         // elevation: 0,
@@ -105,15 +105,15 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
         ),
         child: BottomNavigationBar(
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.black,
           currentIndex: _selectedIndex,
           onTap: _onItemTapped,
           selectedItemColor: AppColors.secondary,
           unselectedItemColor: AppColors.textSecondary.withOpacity(0.5),
           showUnselectedLabels: true,
           type: BottomNavigationBarType.fixed,
-          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-          unselectedLabelStyle: const TextStyle(fontSize: 12),
+          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10),
+          unselectedLabelStyle: const TextStyle(fontSize: 10),
           items: const [
             BottomNavigationBarItem(
               icon: Icon(Icons.home_outlined),

@@ -2,24 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
-/// Plays a property's video(s) split into two mirrored halves (left/right),
-/// formatted for viewing through a VR headset (e.g. Google Cardboard) with
-/// the phone placed in landscape.
-///
-/// When more than one video is available, they auto-advance one after
-/// another and loop back to the first — once the phone is inside the
-/// headset there's no way to reach an on-screen "next" button, so playback
-/// must be fully hands-free.
-class VRHeadsetViewScreen extends StatefulWidget {
+/// Plays a property's video(s) normally in landscape — single view, no
+/// split-screen or VR treatment. Only the VR 360° photos get the
+/// headset split-screen view; videos are just watched normally.
+class PropertyVideoScreen extends StatefulWidget {
   final List<String> videoUrls;
 
-  const VRHeadsetViewScreen({super.key, required this.videoUrls});
+  const PropertyVideoScreen({super.key, required this.videoUrls});
 
   @override
-  State<VRHeadsetViewScreen> createState() => _VRHeadsetViewScreenState();
+  State<PropertyVideoScreen> createState() => _PropertyVideoScreenState();
 }
 
-class _VRHeadsetViewScreenState extends State<VRHeadsetViewScreen> {
+class _PropertyVideoScreenState extends State<PropertyVideoScreen> {
   late VideoPlayerController _controller;
   int _currentIndex = 0;
   bool _initialized = false;
@@ -104,17 +99,6 @@ class _VRHeadsetViewScreenState extends State<VRHeadsetViewScreen> {
     });
   }
 
-  Widget _buildEye() {
-    return FittedBox(
-      fit: BoxFit.cover,
-      child: SizedBox(
-        width: _controller.value.size.width,
-        height: _controller.value.size.height,
-        child: VideoPlayer(_controller),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -136,12 +120,11 @@ class _VRHeadsetViewScreenState extends State<VRHeadsetViewScreen> {
                 child: CircularProgressIndicator(color: Colors.white),
               )
             else
-              Row(
-                children: [
-                  Expanded(child: ClipRect(child: _buildEye())),
-                  Container(width: 1, color: Colors.black),
-                  Expanded(child: ClipRect(child: _buildEye())),
-                ],
+              Center(
+                child: AspectRatio(
+                  aspectRatio: _controller.value.aspectRatio,
+                  child: VideoPlayer(_controller),
+                ),
               ),
 
             if (_showControls) ...[
@@ -162,7 +145,10 @@ class _VRHeadsetViewScreenState extends State<VRHeadsetViewScreen> {
                   child: SafeArea(
                     child: Text(
                       "Video ${_currentIndex + 1} / ${widget.videoUrls.length}",
-                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 ),

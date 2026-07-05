@@ -6,7 +6,7 @@ import '../utils/urls.dart'; // Ensure propertyUrl is defined here
 class PropertyService {
   static Future<List<PropertyModel>?> getDealerProperties(
     String token, {
-    String propertyId = "",
+    String? propertyId,
     String city = "",
     String state = "",
     double? minPrice,
@@ -30,11 +30,11 @@ class PropertyService {
           "locality": "",
           "minPrice": minPrice,
           "maxPrice": maxPrice,
-          "startDate": null,
-          "endDate": null,
+          "startDate": "",
+          "endDate": "",
           "isAdmin": "",
-          "page": page,
-          "size": size,
+          // "page": page,
+          // "size": size,
         }),
       );
 
@@ -44,10 +44,13 @@ class PropertyService {
           List<dynamic> data = body['data'];
           return data.map((item) => PropertyModel.fromJson(item)).toList();
         }
+        print("Properties API returned success=false: ${response.body}");
+      } else {
+        print("Properties API HTTP ${response.statusCode}: ${response.body}");
       }
       return null;
     } catch (e) {
-      print("API Error: $e");
+      print("Properties API Error: $e");
       return null;
     }
   }

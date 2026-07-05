@@ -110,7 +110,7 @@ class _Panorama360ViewScreenState extends State<Panorama360ViewScreen> {
       targetImageUrl: targetUrl,
     );
 
-    final updatedForImage = [
+    final updatedForImage = <PanoramaHotspot>[
       ...(_hotspotsByImage[_currentImageUrl] ?? []),
       hotspot,
     ];

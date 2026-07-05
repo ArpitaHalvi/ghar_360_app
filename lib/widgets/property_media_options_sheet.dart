@@ -5,14 +5,16 @@ import '../models/media_model.dart';
 import '../models/property_model.dart';
 import '../providers/user_provider.dart';
 import '../services/media_service.dart';
-import '../screens/media_screens/panorama_360_view_screen.dart';
-import '../screens/media_screens/vr_headset_view_screen.dart';
+import '../screens/media_screens/image_carousel_screen.dart';
+import '../screens/media_screens/property_video_screen.dart';
+import '../screens/media_screens/vr360_split_view_screen.dart';
 import '../utils/app_colors.dart';
 
-/// Bottom sheet shown when a property is tapped, offering a 360° photo
-/// view and/or a VR headset video view depending on what media is
-/// available for that property. Shared by the properties list and the
-/// home screen's recent properties list.
+/// Bottom sheet shown when a property is tapped, offering a plain photo
+/// gallery, a normal video view, and a VR-headset split-screen 360°
+/// photo view, depending on what media is available for that property.
+/// Shared by the properties list and the home screen's recent properties
+/// list.
 void showPropertyMediaOptions(BuildContext context, PropertyModel property) {
   final token =
       Provider.of<UserProvider>(context, listen: false).userData?['accessToken'];
@@ -32,11 +34,13 @@ void showPropertyMediaOptions(BuildContext context, PropertyModel property) {
         future: Future.wait([
           MediaService.getImages(token, propertyId),
           MediaService.getMedia(token, propertyId, mediaType: "VIDEO"),
+          MediaService.getMedia(token, propertyId, mediaType: "VR360"),
         ]),
         builder: (context, snapshot) {
           final loading = snapshot.connectionState != ConnectionState.done;
           final images = loading ? <MediaModel>[] : snapshot.data![0];
           final videos = loading ? <MediaModel>[] : snapshot.data![1];
+          final vr360 = loading ? <MediaModel>[] : snapshot.data![2];
 
           return Padding(
             padding: EdgeInsets.only(
@@ -82,8 +86,8 @@ void showPropertyMediaOptions(BuildContext context, PropertyModel property) {
                   )
                 else ...[
                   _mediaOptionTile(
-                    icon: Icons.threesixty,
-                    title: "360° Photo View",
+                    icon: Icons.photo_library_outlined,
+                    title: "Photo Gallery",
                     subtitle:
                         images.isNotEmpty
                             ? "${images.length} photo(s) available"
@@ -95,8 +99,7 @@ void showPropertyMediaOptions(BuildContext context, PropertyModel property) {
                         context,
                         MaterialPageRoute(
                           builder:
-                              (_) => Panorama360ViewScreen(
-                                propertyId: propertyId,
+                              (_) => ImageCarouselScreen(
                                 imageUrls: images.map((m) => m.url).toList(),
                               ),
                         ),
@@ -105,8 +108,8 @@ void showPropertyMediaOptions(BuildContext context, PropertyModel property) {
                   ),
                   const SizedBox(height: 12),
                   _mediaOptionTile(
-                    icon: Icons.vrpano_outlined,
-                    title: "VR Headset View",
+                    icon: Icons.play_circle_outline,
+                    title: "Watch Video",
                     subtitle:
                         videos.isNotEmpty
                             ? "${videos.length} video(s) available"
@@ -118,14 +121,36 @@ void showPropertyMediaOptions(BuildContext context, PropertyModel property) {
                         context,
                         MaterialPageRoute(
                           builder:
-                              (_) => VRHeadsetViewScreen(
+                              (_) => PropertyVideoScreen(
                                 videoUrls: videos.map((m) => m.url).toList(),
                               ),
                         ),
                       );
                     },
                   ),
-                  if (images.isEmpty && videos.isEmpty)
+                  const SizedBox(height: 12),
+                  _mediaOptionTile(
+                    icon: Icons.vrpano_outlined,
+                    title: "VR Headset View",
+                    subtitle:
+                        vr360.isNotEmpty
+                            ? "${vr360.length} VR 360 photo(s) available"
+                            : "No VR 360 photos available",
+                    enabled: vr360.isNotEmpty,
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder:
+                              (_) => Vr360SplitViewScreen(
+                                imageUrls: vr360.map((m) => m.url).toList(),
+                              ),
+                        ),
+                      );
+                    },
+                  ),
+                  if (images.isEmpty && videos.isEmpty && vr360.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Center(
