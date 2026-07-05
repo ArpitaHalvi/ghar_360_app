@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
-/// Plays a property's video(s) normally in landscape — single view, no
-/// split-screen or VR treatment. Only the VR 360° photos get the
-/// headset split-screen view; videos are just watched normally.
+/// Plays a property's video(s) normally — single view, no split-screen
+/// or VR treatment. Only the VR 360° photos get the headset split-screen
+/// view; videos are just watched normally, with the screen orientation
+/// locked to match each video's own portrait/landscape aspect ratio.
 class PropertyVideoScreen extends StatefulWidget {
   final List<String> videoUrls;
 
@@ -26,10 +27,6 @@ class _PropertyVideoScreenState extends State<PropertyVideoScreen> {
   @override
   void initState() {
     super.initState();
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _controller = _createController(_currentIndex);
     _initController();
@@ -41,10 +38,24 @@ class _PropertyVideoScreenState extends State<PropertyVideoScreen> {
     );
   }
 
+  // Lock the screen to whichever orientation matches the video itself,
+  // rather than always forcing landscape — a portrait-shot video should
+  // play with the phone upright.
+  void _applyOrientationForVideo() {
+    final size = _controller.value.size;
+    final isPortraitVideo = size.height >= size.width;
+    SystemChrome.setPreferredOrientations(
+      isPortraitVideo
+          ? [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]
+          : [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight],
+    );
+  }
+
   void _initController() {
     _controller.initialize().then((_) {
       if (!mounted) return;
       setState(() => _initialized = true);
+      _applyOrientationForVideo();
       if (_isPlaylist) {
         _controller.addListener(_onVideoProgress);
       } else {

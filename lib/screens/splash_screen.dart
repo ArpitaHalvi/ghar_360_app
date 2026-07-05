@@ -1,52 +1,5 @@
-// import 'package:flutter/material.dart';
-// import 'dart:async';
-// import 'auth/login_screen.dart';
-//
-// class SplashScreen extends StatefulWidget {
-//   const SplashScreen({super.key});
-//
-//   @override
-//   State<SplashScreen> createState() => _SplashScreenState();
-// }
-//
-// class _SplashScreenState extends State<SplashScreen>{
-//
-//   @override
-//   void initState() {
-//     super.initState();
-//     Timer(const Duration(seconds: 4), () {
-//       if (mounted) {
-//         Navigator.of(context).pushReplacement(
-//           MaterialPageRoute(
-//             builder: (context) => const LoginScreen(),
-//           ),
-//         );
-//       }
-//     });
-//   }
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       backgroundColor: const Color(0xFF0B1C2C), // Navy
-//       body: Stack(
-//         children: [
-//           Center(
-//             child: Image.asset(
-//               "assets/images/logos/png/app-logo-1.png",
-//               width: 200,
-//               errorBuilder: (context, error, stackTrace) {
-//                 return const Icon(Icons.error, color: Colors.white, size: 100);
-//               },
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
-import 'package:flutter/material.dart';
 import 'dart:async';
+import 'package:flutter/material.dart';
 import '../utils/app_colors.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -58,70 +11,206 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
+class _SplashScreenState extends State<SplashScreen>
+    with TickerProviderStateMixin {
+  static const _splashDuration = Duration(seconds: 4);
+
+  // Drives the one-shot entrance (fade/scale-in) and the loading bar fill,
+  // both timed to the splash's total on-screen duration.
+  late final AnimationController _entranceController;
+  late final Animation<double> _fadeIn;
+  late final Animation<double> _scaleIn;
+  late final Animation<double> _progress;
+
+  // Drives the continuous, subtle ambient glow pulse behind the logo.
+  late final AnimationController _glowController;
+  late final Animation<double> _glowPulse;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      duration: const Duration(milliseconds: 1500),
+
+    _entranceController = AnimationController(
+      duration: _splashDuration,
       vsync: this,
     )..forward();
+    _fadeIn = CurvedAnimation(
+      parent: _entranceController,
+      curve: const Interval(0.0, 0.5, curve: Curves.easeIn),
+    );
+    _scaleIn = Tween<double>(begin: 0.85, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _entranceController,
+        curve: const Interval(0.0, 0.5, curve: Curves.easeOutBack),
+      ),
+    );
+    _progress = CurvedAnimation(
+      parent: _entranceController,
+      curve: Curves.easeInOut,
+    );
 
-    _animation = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
+    _glowController = AnimationController(
+      duration: const Duration(milliseconds: 2200),
+      vsync: this,
+    )..repeat(reverse: true);
+    _glowPulse = Tween<double>(begin: 0.6, end: 1.0).animate(
+      CurvedAnimation(parent: _glowController, curve: Curves.easeInOut),
+    );
 
-    Timer(const Duration(seconds: 4), () {
-      if (mounted) {
-        widget.onFinished();
-      }
+    Timer(_splashDuration, () {
+      if (mounted) widget.onFinished();
     });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _entranceController.dispose();
+    _glowController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.primary,
-      body: FadeTransition(
-        opacity: _animation,
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+      backgroundColor: Colors.black,
+      body: AnimatedBuilder(
+        animation: Listenable.merge([_entranceController, _glowController]),
+        builder: (context, child) {
+          return Stack(
+            fit: StackFit.expand,
             children: [
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.secondary.withOpacity(0.2),
-                      blurRadius: 40,
-                      spreadRadius: 10,
+              _buildAmbientGlow(),
+              SafeArea(
+                child: Column(
+                  children: [
+                    const Spacer(flex: 3),
+                    FadeTransition(
+                      opacity: _fadeIn,
+                      child: ScaleTransition(
+                        scale: _scaleIn,
+                        child: _buildBrandCluster(),
+                      ),
                     ),
+                    const Spacer(flex: 4),
+                    FadeTransition(opacity: _fadeIn, child: _buildFooter()),
+                    const SizedBox(height: 48),
                   ],
                 ),
-                child: Image.asset(
-                  "assets/images/logos/png/app-logo-1.png",
-                  width: 180,
-                  errorBuilder: (context, error, stackTrace) =>
-                  const Icon(Icons.auto_awesome, color: AppColors.secondary, size: 80),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildAmbientGlow() {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          radius: 1.1,
+          colors: [
+            AppColors.primary.withOpacity(0.5 * _glowPulse.value),
+            Colors.black,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBrandCluster() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 160,
+          height: 160,
+          padding: const EdgeInsets.all(34),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.primary.withOpacity(0.6 * _glowPulse.value),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primary.withOpacity(0.5 * _glowPulse.value),
+                blurRadius: 40,
+                spreadRadius: 6,
+              ),
+            ],
+          ),
+          child: Image.asset(
+            "assets/images/logos/png/app-logo-1.png",
+            errorBuilder:
+                (context, error, stackTrace) => const Icon(
+                  Icons.auto_awesome,
+                  color: AppColors.secondary,
+                  size: 70,
+                ),
+          ),
+        ),
+        const SizedBox(height: 28),
+        const Text(
+          "GHAR360",
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 32,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 8,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          "Exquisite Living, Defined.",
+          style: TextStyle(
+            color: Colors.white.withOpacity(0.75),
+            fontSize: 14,
+            fontStyle: FontStyle.italic,
+            letterSpacing: 1.2,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFooter() {
+    return Column(
+      children: [
+        Text(
+          "ENTERING THE COLLECTION",
+          style: TextStyle(
+            color: Colors.white.withOpacity(0.5),
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 4,
+          ),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          width: 200,
+          child: Stack(
+            children: [
+              Container(height: 1, color: Colors.white10),
+              FractionallySizedBox(
+                widthFactor: _progress.value,
+                child: Container(
+                  height: 1,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withOpacity(0.8),
+                        blurRadius: 6,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              // const SizedBox(height: 20),
-              // const CircularProgressIndicator(
-              //   valueColor: AlwaysStoppedAnimation<Color>(AppColors.secondary),
-              //   strokeWidth: 2,
-              // ),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 }

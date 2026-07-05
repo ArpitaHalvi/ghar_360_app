@@ -7,8 +7,9 @@ import 'package:ghar_360_app/utils/app_colors.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/property_model.dart';
+import '../../properties_screens/property_detail_screen.dart';
 import '../../providers/user_provider.dart';
-import '../../widgets/property_media_options_sheet.dart';
+import '../../widgets/initials_avatar.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -109,7 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         const Spacer(),
-                        _buildAvatar(displayName),
+                        InitialsAvatar(displayName: displayName),
                       ],
                     ),
 
@@ -320,41 +321,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildAvatar(String displayName) {
-    final parts =
-        displayName
-            .trim()
-            .split(RegExp(r'\s+'))
-            .where((p) => p.isNotEmpty)
-            .toList();
-    final initials =
-        parts.isEmpty
-            ? "?"
-            : (parts.length == 1
-                    ? parts[0][0]
-                    : "${parts.first[0]}${parts.last[0]}")
-                .toUpperCase();
-
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: AppGradients.goldGradient,
-        border: Border.all(color: AppColors.secondary, width: 1.5),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        initials,
-        style: const TextStyle(
-          color: AppColors.primary,
-          fontWeight: FontWeight.bold,
-          fontSize: 14,
-        ),
-      ),
-    );
-  }
-
   Widget _viewAllLink(VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
@@ -464,7 +430,13 @@ class _HomeScreenState extends State<HomeScreen> {
     required bool isNewListing,
   }) {
     return GestureDetector(
-      onTap: () => showPropertyMediaOptions(context, property),
+      onTap:
+          () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => PropertyDetailScreen(property: property),
+            ),
+          ),
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.primary,

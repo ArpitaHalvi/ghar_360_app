@@ -8,7 +8,7 @@
     <!-- High accuracy (GPS) -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <application
-        android:label="ghar_360_app"
+        android:label="GHAR360"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
