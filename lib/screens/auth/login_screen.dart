@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:ghar_360_app/main.dart';
-import 'package:ghar_360_app/screens/home_screens/home_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/user_provider.dart';
@@ -20,7 +19,6 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
 
-
   Future<void> _handleLogin() async {
     setState(() => _isLoading = true);
 
@@ -36,14 +34,23 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (response != null && response['success'] == true) {
       // 1. Save to Provider for Global Access
-      Provider.of<UserProvider>(context, listen: false).setUser(response['data']);
+      Provider.of<UserProvider>(
+        context,
+        listen: false,
+      ).setUser(response['data']);
 
       // 2. Navigate to Dashboard
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => MyHomePage()));
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => MyHomePage()),
+      );
     } else {
       // Show error snackbar
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Invalid Credentials"), backgroundColor: Colors.redAccent),
+        const SnackBar(
+          content: Text("Invalid Credentials"),
+          backgroundColor: Colors.redAccent,
+        ),
       );
     }
   }
@@ -55,12 +62,14 @@ class _LoginScreenState extends State<LoginScreen> {
     final userProvider = UserProvider();
     print("User: ${userProvider.userData}");
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background, // Deep Navy
+      backgroundColor: AppColors.surface, // Deep Navy
       body: SafeArea(
-        child: SingleChildScrollView( // Added scroll for smaller screens
+        child: SingleChildScrollView(
+          // Added scroll for smaller screens
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 30),
             child: Column(
@@ -68,24 +77,35 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const SizedBox(height: 80),
 
-                Container(
-                  height: 90,
-                  width: 90,
-                  decoration: BoxDecoration(
-                    gradient: AppGradients.goldGradient,
-                    borderRadius: BorderRadius.circular(25),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.secondary.withOpacity(0.3),
-                        blurRadius: 20,
-                        offset: const Offset(0, 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    height: 90,
+                    width: 90,
+                    decoration: BoxDecoration(
+                      gradient: AppGradients.goldGradient,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.textMuted,
+                          blurRadius: 20,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Image.asset(
+                        'assets/images/logos/png/app-logo.png',
+                        width: double.infinity,
+                        height: double.infinity,
+                        errorBuilder:
+                            (context, error, stackTrace) => const Icon(
+                              Icons.home_rounded,
+                              color: AppColors.secondary,
+                              size: 20,
+                            ),
                       ),
-                    ],
-                  ),
-                  child: const Icon(
-                      Icons.account_balance_rounded, // More "Royal" icon choice
-                      color: AppColors.primary,
-                      size: 45
+                    ),
                   ),
                 ),
 
@@ -117,8 +137,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 _buildTextField(
                   controller: _usernameController,
-                  hint: "Email Address",
-                  icon: Icons.email_outlined,
+                  hint: "Username",
+                  icon: Icons.person,
                 ),
 
                 const SizedBox(height: 20),
@@ -143,7 +163,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 //     ),
                 //   ),
                 // ),
-
                 const SizedBox(height: 30),
 
                 Container(
@@ -169,24 +188,28 @@ class _LoginScreenState extends State<LoginScreen> {
                         borderRadius: BorderRadius.circular(15),
                       ),
                     ),
-                    child: _isLoading
-                        ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(
-                        color: AppColors.primary, // Deep Navy on Gold background
-                        strokeWidth: 3,
-                      ),
-                    )
-                        : const Text(
-                      "LOG IN",
-                      style: TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16, // Reduced slightly to ensure it stays on one line
-                        letterSpacing: 1.5,
-                      ),
-                    )
+                    child:
+                        _isLoading
+                            ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                color:
+                                    AppColors
+                                        .primary, // Deep Navy on Gold background
+                                strokeWidth: 3,
+                              ),
+                            )
+                            : const Text(
+                              "LOG IN",
+                              style: TextStyle(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.bold,
+                                fontSize:
+                                    16, // Reduced slightly to ensure it stays on one line
+                                letterSpacing: 1.5,
+                              ),
+                            ),
                   ),
                 ),
 
@@ -233,13 +256,17 @@ class _LoginScreenState extends State<LoginScreen> {
       controller: controller,
       obscureText: isPassword ? _obscurePassword : false,
       style: const TextStyle(color: AppColors.textPrimary),
+      cursorColor: AppColors.secondary,
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: TextStyle(color: AppColors.textSecondary.withOpacity(0.5)),
         prefixIcon: Icon(icon, color: AppColors.secondary, size: 22),
         filled: true,
         fillColor: AppColors.surface, // Dark Gray from your palette
-        contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 20),
+        contentPadding: const EdgeInsets.symmetric(
+          vertical: 18,
+          horizontal: 20,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
           borderSide: BorderSide(color: AppColors.secondary.withOpacity(0.1)),
@@ -248,19 +275,21 @@ class _LoginScreenState extends State<LoginScreen> {
           borderRadius: BorderRadius.circular(15),
           borderSide: const BorderSide(color: AppColors.secondary, width: 1.5),
         ),
-        suffixIcon: isPassword
-            ? IconButton(
-          icon: Icon(
-            _obscurePassword ? Icons.visibility_off : Icons.visibility,
-            color: AppColors.secondary,
-            size: 22,
-          ),
-          onPressed: () {
-            setState(() {
-              _obscurePassword = !_obscurePassword;
-            });
-          },
-        ) : null,
+        suffixIcon:
+            isPassword
+                ? IconButton(
+                  icon: Icon(
+                    _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                    color: AppColors.secondary,
+                    size: 22,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _obscurePassword = !_obscurePassword;
+                    });
+                  },
+                )
+                : null,
       ),
     );
   }

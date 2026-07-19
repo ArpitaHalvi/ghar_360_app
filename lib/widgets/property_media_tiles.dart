@@ -13,12 +13,14 @@ import '../utils/app_colors.dart';
 /// the same fetch also backs the hero image without a duplicate network
 /// call.
 class PropertyMediaTiles extends StatelessWidget {
+  final String propertyId;
   final List<MediaModel> images;
   final List<MediaModel> videos;
   final List<MediaModel> vr360;
 
   const PropertyMediaTiles({
     super.key,
+    required this.propertyId,
     required this.images,
     required this.videos,
     required this.vr360,
@@ -83,8 +85,9 @@ class PropertyMediaTiles extends StatelessWidget {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder:
+                    builder:
                     (_) => Vr360SplitViewScreen(
+                      propertyId: propertyId,
                       imageUrls: vr360.map((m) => m.url).toList(),
                     ),
               ),

@@ -16,8 +16,8 @@ class PropertyModel {
   // from placeholder to real values automatically once it is updated.
   final int? bedrooms;
   final int? bathrooms;
-  final double? areaSqft;
-  final int? parking;
+  final double? squareFeet;
+  final int? parkings;
 
   PropertyModel({
     required this.id,
@@ -35,8 +35,8 @@ class PropertyModel {
     this.thumbnailUrl,
     this.bedrooms,
     this.bathrooms,
-    this.areaSqft,
-    this.parking,
+    this.squareFeet,
+    this.parkings,
   });
 
   factory PropertyModel.fromJson(Map<String, dynamic> json) {
@@ -56,15 +56,26 @@ class PropertyModel {
       thumbnailUrl: json['thumbnailUrl'],
       bedrooms: (json['bedrooms'] as num?)?.toInt(),
       bathrooms: (json['bathrooms'] as num?)?.toInt(),
-      areaSqft: (json['areaSqft'] as num?)?.toDouble(),
-      parking: (json['parking'] as num?)?.toInt(),
+      squareFeet: (json['squareFeet'] as num?)?.toDouble(),
+      parkings: (json['parkings'] as num?)?.toInt(),
     );
   }
 
-  // Placeholder values until the backend sends real bedrooms/bathrooms/area
-  // — deterministic per property so cards don't all show identical numbers.
-  int get displayBedrooms => bedrooms ?? (2 + id % 4);
-  int get displayBathrooms => bathrooms ?? (1 + id % 3);
-  double get displayAreaSqft => areaSqft ?? (1200 + (id % 10) * 300).toDouble();
-  int get displayParking => parking ?? (1 + id % 2);
+  /// UI display helpers for the detail page.
+  ///
+  /// Backend may return these as null; in that case show `N/A`.
+  ///
+  /// Note: `PropertyDetailScreen` currently expects numeric getters.
+  /// We keep numeric getters as 0 when null, and expose string getters
+  /// for `N/A` handling.
+  int get displayBedroomsNumeric => bedrooms ?? 0;
+  int get displayBathroomsNumeric => bathrooms ?? 0;
+  double get displaySquareFeetNumeric => squareFeet ?? 0.0;
+  int get displayParkingNumeric => parkings ?? 0;
+
+  String get displayBedrooms => bedrooms == null ? 'N/A' : '$bedrooms';
+  String get displayBathrooms => bathrooms == null ? 'N/A' : '$bathrooms';
+  String get displaySquareFeet =>
+      squareFeet == null ? 'N/A' : '${squareFeet!.toInt()}';
+  String get displayParking => parkings == null ? 'N/A' : '$parkings';
 }

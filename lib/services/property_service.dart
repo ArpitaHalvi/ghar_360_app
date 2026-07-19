@@ -25,9 +25,10 @@ class PropertyService {
           "propertyId": propertyId,
           "type": "",
           "ownerName": "",
-          "city": city,
-          "state": state,
-          "locality": "",
+          // Backend expects filtering to be done via `locality`.
+          "city": "",
+          "state": "",
+          "locality": city,
           "minPrice": minPrice,
           "maxPrice": maxPrice,
           "startDate": "",

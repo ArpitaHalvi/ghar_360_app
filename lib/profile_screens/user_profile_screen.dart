@@ -266,7 +266,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             context: context,
             barrierDismissible: false,
             builder:
-                (context) => const Center(child: CircularProgressIndicator()),
+                (context) => const Center(
+                  child: CircularProgressIndicator(color: AppColors.secondary),
+                ),
           );
 
           final authService = AuthService();

@@ -10,6 +10,7 @@ import '../../models/property_model.dart';
 import '../../properties_screens/property_detail_screen.dart';
 import '../../providers/user_provider.dart';
 import '../../widgets/initials_avatar.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -127,19 +128,30 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 8),
                     RichText(
                       text: TextSpan(
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.bold,
                           height: 1.25,
+                          fontFamily: GoogleFonts.playfairDisplay().fontFamily,
                         ),
                         children: [
-                          const TextSpan(
+                          TextSpan(
                             text: "Welcome back, ",
-                            style: TextStyle(color: AppColors.textPrimary),
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontFamily:
+                                  GoogleFonts.playfairDisplay().fontFamily,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                           TextSpan(
                             text: displayName,
-                            style: const TextStyle(color: AppColors.secondary),
+                            style: TextStyle(
+                              color: AppColors.secondary,
+                              fontFamily:
+                                  GoogleFonts.playfairDisplay().fontFamily,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ],
                       ),
@@ -238,44 +250,44 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
 
-                    const SizedBox(height: 32),
+                    // const SizedBox(height: 32),
 
                     // --- RECENT ACTIVITY ---
-                    _buildSectionTitle("Recent Activity"),
-                    const SizedBox(height: 15),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: AppColors.secondary.withOpacity(0.08),
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          _activityTile(
-                            icon: Icons.person_add_alt_1,
-                            title: "New Lead",
-                            subtitle: "Someone showed interest in a listing",
-                            time: "2m ago",
-                          ),
-                          _divider(),
-                          _activityTile(
-                            icon: Icons.description_outlined,
-                            title: "Contract Updated",
-                            subtitle: "A draft contract was revised",
-                            time: "1h ago",
-                          ),
-                          _divider(),
-                          _activityTile(
-                            icon: Icons.payments_outlined,
-                            title: "Rent Received",
-                            subtitle: "Payment recorded for a property",
-                            time: "4h ago",
-                          ),
-                        ],
-                      ),
-                    ),
+                    // _buildSectionTitle("Recent Activity"),
+                    // const SizedBox(height: 15),
+                    // Container(
+                    //   decoration: BoxDecoration(
+                    //     color: AppColors.surface,
+                    //     borderRadius: BorderRadius.circular(16),
+                    //     border: Border.all(
+                    //       color: AppColors.secondary.withOpacity(0.08),
+                    //     ),
+                    //   ),
+                    //   child: Column(
+                    //     children: [
+                    //       _activityTile(
+                    //         icon: Icons.person_add_alt_1,
+                    //         title: "New Lead",
+                    //         subtitle: "Someone showed interest in a listing",
+                    //         time: "2m ago",
+                    //       ),
+                    //       _divider(),
+                    //       _activityTile(
+                    //         icon: Icons.description_outlined,
+                    //         title: "Contract Updated",
+                    //         subtitle: "A draft contract was revised",
+                    //         time: "1h ago",
+                    //       ),
+                    //       _divider(),
+                    //       _activityTile(
+                    //         icon: Icons.payments_outlined,
+                    //         title: "Rent Received",
+                    //         subtitle: "Payment recorded for a property",
+                    //         time: "4h ago",
+                    //       ),
+                    //     ],
+                    //   ),
+                    // ),
                   ],
                 ),
               ),
@@ -515,7 +527,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
-                Positioned(top: 10, right: 10, child: const _FavoriteButton()),
+                // Positioned(top: 10, right: 10, child: const _FavoriteButton()),
                 Positioned(
                   bottom: 10,
                   left: 12,
@@ -661,8 +673,8 @@ class _HomeScreenState extends State<HomeScreen> {
   );
 }
 
-/// Local, non-persisted "save" toggle — there is no favorites/saved
-/// properties API yet, so this only reflects UI state for this session.
+// Local, non-persisted "save" toggle — there is no favorites/saved
+//  properties API yet, so this only reflects UI state for this session.
 class _FavoriteButton extends StatefulWidget {
   const _FavoriteButton();
 

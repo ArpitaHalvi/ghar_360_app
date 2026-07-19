@@ -24,10 +24,10 @@ class AuthService {
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({"username": username, "password": password}),
       );
-      print("Response from login API: $response");
+      // print("Response from login API: $response");
 
       final data = jsonDecode(response.body);
-      print("data from login: $data");
+      // print("data from login: $data");
 
       if (response.statusCode == 200 && data['success'] == true) {
         // Save to disk first

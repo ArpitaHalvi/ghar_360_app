@@ -106,6 +106,7 @@ class PropertyDetailScreen extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 12),
                                   PropertyMediaTiles(
+                                    propertyId: propertyId,
                                     images: images,
                                     videos: videos,
                                     vr360: vr360,
@@ -368,7 +369,7 @@ class PropertyDetailScreen extends StatelessWidget {
               Expanded(
                 child: _featureCard(
                   Icons.straighten,
-                  "${property.displayAreaSqft.toInt()} sq.ft",
+                  "${property.displaySquareFeet} sq.ft",
                 ),
               ),
               const SizedBox(width: 12),

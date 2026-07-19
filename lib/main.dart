@@ -9,20 +9,23 @@ import 'package:ghar_360_app/screens/home_screens/home_screen.dart';
 import 'package:ghar_360_app/screens/splash_screen.dart';
 import 'package:ghar_360_app/utils/app_colors.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final userProvider = UserProvider();
   await userProvider.initializeUser();
-  runApp(MultiProvider(
-    providers: [
-      // Reuse the same instance that already loaded data from disk
-      ChangeNotifierProvider.value(value: userProvider),
-      ChangeNotifierProvider(create: (_) => PropertyProvider()),
-      ChangeNotifierProvider(create: (_) => TourProvider()),
-    ],
-    child: const MyApp(),
-  ));
+  runApp(
+    MultiProvider(
+      providers: [
+        // Reuse the same instance that already loaded data from disk
+        ChangeNotifierProvider.value(value: userProvider),
+        ChangeNotifierProvider(create: (_) => PropertyProvider()),
+        ChangeNotifierProvider(create: (_) => TourProvider()),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatefulWidget {
@@ -42,8 +45,11 @@ class _MyAppState extends State<MyApp> {
       title: 'GHAR 360',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        fontFamily: 'Montserrat',
+        colorScheme: ColorScheme.fromSeed(seedColor: AppColors.secondary),
+        // fontFamily: 'Montserrat',
+        textTheme: GoogleFonts.playfairDisplayTextTheme(
+          Theme.of(context).textTheme,
+        ),
       ),
       home:
           _showSplash
@@ -77,22 +83,23 @@ class _MyHomePageState extends State<MyHomePage> {
       _selectedIndex = index;
     });
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.black,
       // appBar: AppBar(
       //   backgroundColor: Colors.transparent,
-        // elevation: 0,
-        // centerTitle: true,
-        // title: const Text(
-        //   "GHAR 360",
-        //   style: TextStyle(
-        //     color: AppColors.secondary,
-        //     fontWeight: FontWeight.bold,
-        //     letterSpacing: 3,
-        //   ),
-        // ),
+      // elevation: 0,
+      // centerTitle: true,
+      // title: const Text(
+      //   "GHAR 360",
+      //   style: TextStyle(
+      //     color: AppColors.secondary,
+      //     fontWeight: FontWeight.bold,
+      //     letterSpacing: 3,
+      //   ),
+      // ),
       // ),
       body: AnimatedSwitcher(
         duration: const Duration(milliseconds: 300),
@@ -101,7 +108,10 @@ class _MyHomePageState extends State<MyHomePage> {
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           border: Border(
-            top: BorderSide(color: AppColors.secondary.withOpacity(0.2), width: 0.5),
+            top: BorderSide(
+              color: AppColors.secondary.withOpacity(0.2),
+              width: 0.5,
+            ),
           ),
         ),
         child: BottomNavigationBar(
@@ -112,7 +122,10 @@ class _MyHomePageState extends State<MyHomePage> {
           unselectedItemColor: AppColors.textSecondary.withOpacity(0.5),
           showUnselectedLabels: true,
           type: BottomNavigationBarType.fixed,
-          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10),
+          selectedLabelStyle: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 10,
+          ),
           unselectedLabelStyle: const TextStyle(fontSize: 10),
           items: const [
             BottomNavigationBarItem(

@@ -779,7 +779,7 @@ class _PropertiesScreenState extends State<PropertiesScreen>
                       ),
                       _propertyFeature(
                         Icons.straighten,
-                        "${property.displayAreaSqft.toInt()} sqft",
+                        "${property.displaySquareFeet} sqft",
                       ),
                     ],
                   ),
